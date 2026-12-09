@@ -7,7 +7,6 @@ predictors/
 outputs/
 logs/
 tests/
-misc/
 
 # Python cache (compiled bytecode)
 src/__pycache__/

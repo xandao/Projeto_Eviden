@@ -543,7 +543,7 @@ def process_args(applications_config):
   # Inicializa a lista das opções de customização para o caso em que o
   # usuário não passou uma aplicação ou que a aplicação não tem uma
   # implementação.
-  possible_configuration_options = ['nodes', 'process', 'threads']
+  possible_configuration_options = ['nodes', 'process', 'threads', 'gpus']
 
   # Descobre a chave da configuração da aplicação no dicionário com as
   # configurações de todas as aplicações, se o nome da aplicação foi 
@@ -691,6 +691,46 @@ def process_args(applications_config):
                                             18, 20, 22, 24
                     -t 2 :24:8  -> Threads: 2, 24, 32, 40, 48.
                     -t 2 24 48  -> Threads: 2, 24, 48.  
+        """
+      )
+    )
+
+  if 'gpus' in possible_configuration_options:
+    # Adiciona ao grupo de opções de customização, referenciado por
+    # customizar, a opção -g ou --gpus que permite ao usuário
+    # definir os possíveis valores da variável de configuração que
+    # define o números de GPUS por nó. O uso da opção habilita o uso
+    # das configurações otimizadas, e as outras opções referentes às
+    # outras variáveis de configuração serão definidas em '1' se não 
+    # forem definidas pelo usuário. O parâmetro "type" com a classe
+    # str define que o parâmetro usa strings, o parâmetro "nargs"
+    # com a string "+" indica que o parâmetro recebe uma ou mais 
+    # strings (devido ao "type" ser "str"), o parâmetro "default" 
+    # define que o valor default da opção, se não passada, é None, e
+    # o parâmetro "help" define uma descrição para a opção. A opção
+    # somente será adicionada a lista de customização das componentes
+    # somente se a aplicação poder definir o recurso  alocado pela
+    # componente.
+    customizar.add_argument(
+      "-g", "--gpus", 
+      type=str, 
+      nargs="+", 
+      default=None, 
+      help=textwrap.dedent(
+        """\
+          Lista com os possíveis números de gpus, se a aplicação usa 
+          múltiplas gpus por nó.
+          Usada conjuntamente com as outras opções de configuração, que terão
+          os valores padrão se não forem usadas.
+          Cada elemento da lista está no formato i:e:s, onde i é o número 
+          inicial, f é o final e s é o passo.
+          Pode-se omitir o i, que será igual a 1, o e, que será igual a i, e o
+          s, que será igual a 1.
+          Default 1:1.
+
+          Exemplos: -g 1 2:4:2 -> GPUs: 1, 2, 4.
+                    -g 2 :4:1  -> GPUs: 1, 2, 3, 4
+                    -g 3 1 4  -> GPUs: 1, 3, 4.  
         """
       )
     )
