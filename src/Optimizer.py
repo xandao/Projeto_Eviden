@@ -316,18 +316,15 @@ def process_args(applications_config):
                     script.
   -n, --nodes: Lista com os possíveis números de nós, se a aplicação usa
                múltiplos nós. Usada conjuntamente com as opções, quando
-               aplicáveis, -p, -t e -g.
+               aplicáveis, -p e -t.
   -p, --process: Lista com os possíveis números de processos, se a 
                  aplicação usa múltiplos processos por nó. Usada
-                 conjuntamente com as opções, quando aplicáveis, -n ,-t
-                 e -g. 
+                 conjuntamente com as opções, quando aplicáveis, -n e 
+				 -t. 
   -t, --threads: Lista com os possíveis números de threads, se a 
                  aplicação usa múltiplas threads por nó. Usada 
-                 conjuntamente com as opções, quando aplicáveis, -n, -p
-                 e -g. 
-  -g, --gpus: Lista com os possíveis números de gpus, se a aplicação usa
-              múltiplas GPUs por nó. Usada conjuntamente com as opções, 
-              quando aplicáveis, -n, -p e -t. 
+                 conjuntamente com as opções, quando aplicáveis, -n e
+				 -p. 
   -l, --list: Lista as aplicações cujas execuções podem ser otimizadas 
               pelo script.
   -v, --verbose: Habilita a verbosidade com informações sobre a melhor
