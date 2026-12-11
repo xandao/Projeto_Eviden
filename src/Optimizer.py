@@ -1360,9 +1360,8 @@ def convert_user_params(required_application_params, conversions,
     # gerará uma exceção "KeyError" se args[0] não existir na tupla.
     # Neste caso, o valor retornado por getattr será o caminho completo
     # do arquivo para o qual desejamos obter o tamanho, passado pelo
-    # usuário. Geramos uma instância do objeto Path do Pandas para poder
-    # acessar o arquivo, e armazena a referência para essa instância em
-    # file_path.
+    # usuário. Geramos uma instância do objeto Path para poder acessar o
+    # arquivo, e armazena a referência para essa instância em file_path.
     file_path = Path(getattr(required_application_params, args[0]))
 
     # Verificamos, usando a função is_file da classe Path, se o caminho
@@ -2035,8 +2034,8 @@ def generate_submission_script(template_file_path, template_params):
   # do dicionário, usando o valor padrão 1 caso a chave não exista.
   number_of_process = template_params['suggestion_params'].get('process', 1)
 
-  # Altera o campo número de nós no conteúdo do template, substituindo a
-  # string "<<number_of_process_per_node>>" pelo valor de 
+  # Altera o campo número de processos no conteúdo do template, 
+  # substituindo a string "<<number_of_process_per_node>>" pelo valor de 
   # number_of_process, que foi obtido como descrito anteriormente, 
   # usando o método replace da classe str.
   template_content = template_content.replace(
@@ -2044,7 +2043,7 @@ def generate_submission_script(template_file_path, template_params):
     f"{number_of_process}"
   )
 
-  # Altera o campo número de tarefas , substituindo a string 
+  # Altera o campo número de tarefas, substituindo a string 
   # "<<total_tasks>>" pelo produto do número de nós, armazenado em 
   # number_of_nodes, e o número de processos por nó, armazenado em
   # number_of_process, usando o método replace da classe str.
@@ -2052,6 +2051,38 @@ def generate_submission_script(template_file_path, template_params):
     "<<total_tasks>>",
     f"{(number_of_nodes * number_of_process)}"
   )
+
+  # Para alterar o número de gpus por nó, primeiramente verificamos
+  # se existe a chave 'gpus' no dicionário associado à chave 
+  # 'suggestion_params'  dentro do dicionário template_params. Se a 
+  # chave existir, usamos o valor associado a ela; caso contrário, 
+  # não fazemos uma alteração no arquivo de template porque o uso de
+  # GPUs não é obrigatório. Para fazer isso, usamos o método get do 
+  # do dicionário, usando o valor padrão None caso a chave não exista.
+  number_of_gpus = template_params['suggestion_params'].get('gpus', None)
+
+  # Ao contrário das outras configurações, as configurações de uso das 
+  # GPUs somente são definidas se a chave 'gpus' existir no dicionário
+  # 'suggestion_params'.
+  if number_of_gpus is not None:
+    # Como o uso de GPUs foi definido, altera o campo número de GPUs no 
+    # conteúdo do template, substituindo a string 
+    # "<<number_of_gpus_per_node>>" pelo valor de number_of_gpus, que
+    # foi obtido como descrito anteriormente, usando o método replace da
+    # classe str.
+    template_content = template_content.replace(
+      "<<number_of_gpus_per_node>>", 
+      f"{number_of_gpus}"
+    )
+
+    # Altera o campo número de gpus, substituindo a string 
+    # "<<total_gpus>>" pelo produto do número de nós, armazenado em 
+    # number_of_nodes, e o número de gpus por nó, armazenado em
+    # number_of_gpus, usando o método replace da classe str.
+    template_content = template_content.replace(
+      "<<total_gpus>>",
+      f"{(number_of_nodes * number_of_gpus)}"
+    )
 
   # Para alterar o número de threads por processo, primeiramente
   # verificamos se existe a chave 'threads' no dicionário associado à 
@@ -2061,8 +2092,8 @@ def generate_submission_script(template_file_path, template_params):
   # do dicionário, usando o valor padrão 1 caso a chave não exista.
   number_of_threads = template_params['suggestion_params'].get('threads', 1)
 
-  # Altera o campo número de nós no conteúdo do template, substituindo a
-  # string "<<threads_per_process>>" pelo valor de 
+  # Altera o campo número de nós threads conteúdo do template, 
+  # substituindo a string "<<threads_per_process>>" pelo valor de 
   # number_of_threads, que foi obtido como descrito anteriormente, 
   # usando o método replace da classe str.
   template_content = template_content.replace(
