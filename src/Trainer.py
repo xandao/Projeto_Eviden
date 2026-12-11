@@ -2,7 +2,7 @@
 import pandas as pd
 from Utils.Suggestions import (
   FilterOutliers, 
-  BestHyperparams, 
+  BestHyperparameters, 
   DiscoverBestModel, 
   SuggestionsPredictor
 )
@@ -25,7 +25,9 @@ from Utils.Common import (
   CustomFormatter
 )
 import time
-import sklearn, numpy as np, hashlib
+import sklearn
+import numpy as np
+import hashlib
 
 def read_configs(verbose=False):
   """
@@ -199,8 +201,10 @@ def process_script_args():
   No momento, o script de treinamento possui somente dois parâmetros 
   opcionais:
    
-  -v, --verbose: Habilita a verbosidade com informações sobre a melhor
-                 sugestão de configuração escolhida para a aplicação.
+  -v, --verbose: Habilita a verbosidade com informações sobre todas os
+                 passos do processo de treinamento dos modelos e da 
+                 escolha do melhor modelo para gerar os preditores de
+                 uma aplicação. 
   -h, --help: Mostra a ajuda com as opções do script de treinamento e
               com a sintaxe da linha de comando.
 
@@ -209,7 +213,7 @@ def process_script_args():
 
   Retorna:
     tuple: Uma tupla com os elementos command, e verbose, sendo o 
-    elemento command uma lista com o comando a ser executado e
+           elemento command uma lista com o comando a ser executado e
            seus parâmetros se forem necessários (no momento, somente o
            comando train tem parâmetros, as aplicações para as quais
            treinaremos o preditor), e o elemento verbose um booleano 
@@ -796,11 +800,11 @@ def optimize_hyperparameters(clean_dataset, models,
   sugestão de configuração e, se habilitado, o estimador para predizer o
   tempo de execução ao executar a aplicação com essa sugestão. A escolha
   dos melhores valores para os hiperparâmetros selecionados de cada
-  modelo será feita pela classe BestHyperparams, que internamente usará
-  na função optimize um objeto da classe GridSearchCV do scikit-learn
-  para otimizar os hiperparâmetros de um modelo. Como a classe 
-  GridSearchCV usa internamente uma validação cruzada, será usada a
-  validação LOGO com os grupos definidos pelas variáveis dadas na
+  modelo será feita pela classe BestHyperparameters, que internamente 
+  usará na função optimize um objeto da classe GridSearchCV do
+  scikit-learn para otimizar os hiperparâmetros de um modelo. Como a
+  classe GridSearchCV usa internamente uma validação cruzada, será usada
+  a validação LOGO com os grupos definidos pelas variáveis dadas na
   lista group_variables. As variáveis da aplicação, dadas na
   lista application_variables, e as relacionadas às componentes de cada
   configuração que define uma sugestão, dadas na lista 
@@ -956,10 +960,10 @@ def optimize_hyperparameters(clean_dataset, models,
       if model is not None:
         # Como o objeto model mão é None, ou seja, como o objeto 
         # model_module tem o atributo model_name,  então vamos criar um
-        # objeto da classe BestHyperparams, usada para otimizar os
+        # objeto da classe BestHyperparameters, usada para otimizar os
         # hiperparâmetros de um  modelo, e armazenar a referência a esse 
         # objeto em best_hyper.
-        best_hyper = BestHyperparams(verbose=DEBUG_CODE)
+        best_hyper = BestHyperparameters(verbose=DEBUG_CODE)
 
         # Se a verbosidade estiver habilitada, mede o tempo de
         # otimização dos hiperparâmetros de cada modelo.

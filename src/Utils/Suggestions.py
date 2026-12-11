@@ -622,7 +622,7 @@ class FilterOutliers:
 		# variáveis em filter_variables.
 		return self.dados_filtrados
 		
-class BestHyperparams:
+class BestHyperparameters:
 	"""
 	Classe para fazer a busca em grade e escolher os melhores valores para
 	cada hiperparâmetro a ser otimizado para um dado modelo. Será criado
