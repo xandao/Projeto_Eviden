@@ -367,6 +367,8 @@ class ReadApplicationsConfigs:
             "properties": {
                 "executable_names": {"type": "array", 
                                      "items": {"type": "string"}},
+                "required_initial_params": {"type": "array", 
+                                            "items": {"type": "string"}},
                 "script_template_name": {"type": "string"},
                 "suggestions_map": {"type": "object"},
                 "user_options": {
@@ -377,7 +379,7 @@ class ReadApplicationsConfigs:
                         "properties": {
                             "params": {"type": "array", 
                                        "items": {"type": "string"}},
-                            "type": {"type": "string"},  
+                            "type": {"type": "string"},
                             "help": {"type": "string"}
                         }
                     }
@@ -398,7 +400,8 @@ class ReadApplicationsConfigs:
                             "default": {"type": "boolean"},
                             "nodes": {"type": "integer"},    
                             "process": {"type": "integer"},    
-                            "threads": {"type": "integer"},    
+                            "threads": {"type": "integer"},
+                            "gpus": {"type": "integer"},    
                         },
                     },
                     "contains": {

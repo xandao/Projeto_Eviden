@@ -1,7 +1,11 @@
 {
   "suggestions_parameters": ["NNodes", "Processo p/ no", "Thread p/ proc."],
-  "application_parameters": ["Bootstrap", "Genomes", "Alignment Size"],
-  "name": "raxml",
+  "application_parameters": [
+    "Bootstrap",
+    "Número de genomas",
+    "Tamanho do alinhamento"
+  ],
+  "name": "raxml-teste",
   "estimated_parameters": {
     "suggestion": "EDP",
     "time": "ElapsedRaw"
@@ -9,9 +13,7 @@
   "training": {
     "group_parameters": ["Bootstrap", "Tamanho"],
     "filter_parameters": ["ElapsedRaw", "Consumo de Energia Total (J)", "EDP"],
-    "dataset_files": [
-      "raxml_teste.csv"
-    ]
+    "dataset_files": ["raxml_teste.csv"]
   },
   "user": {
     "executable_names": ["raxml-teste"],
@@ -35,9 +37,13 @@
     },
     "conversions": {
       "Bootstrap": ["copy", "Bootstrap"],
-      "Tamanho": ["filesize", "Arquivo"],
-      "Genomes": ["function", "raxml", "get_mafft_info", "Arquivo"],
-      "Alignment Size": ["function", "raxml", "get_mafft_info", "Arquivo"]
+      "Número de genomas": ["function", "raxml", "get_mafft_info", "Arquivo"],
+      "Tamanho do alinhamento": [
+        "function",
+        "raxml",
+        "get_mafft_info",
+        "Arquivo"
+      ]
     },
     "slurm": [
       {
@@ -61,7 +67,7 @@
         "threads": 48
       }
     ],
-    "log_file": "submissions_raxml.csv",
+    "log_file": "submissions_raxml-teste.csv",
     "custom_restrictions": [
       {
         "name": "min_threads",

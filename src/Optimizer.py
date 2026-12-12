@@ -24,6 +24,7 @@ from Utils.Common import (
 import textwrap
 import tempfile
 import re
+from importlib import import_module
 
 def read_configs(verbose=False):
   """
@@ -345,7 +346,7 @@ def process_args(applications_config):
                                 aplicação.
 
   Retorna:
-    tupla: Uma tupla com dois elementos, o primeiro é as informações
+    tupla: Uma tupla com três elementos, o primeiro é as informações
            sobre os parâmetros do script de otimização descritos 
            anteriormente em um objeto da classe NameSpace, e o segundo
            parâmetro retorna os parâmetros da aplicação em uma lista, e 
@@ -555,6 +556,13 @@ def process_args(applications_config):
     # Verifica se conseguimos identificar a aplicação, para mostrar 
     # corretamente as opções de customização de acordo com a aplicação.
     if application_id is not None:
+      # Salva em user_config a referência para o dicionário de 
+      # configurações do script de otimização, que é o dicionário 
+      # referenciado pela chave 'user' do dicionário com as 
+      # configurações da aplicação, cuja referência for armazenada em
+      # applications_config
+      user_config = applications_config[application_id]['user']
+
       # Como conseguimos identificar a aplicação, define uma lista com
       # os nomes das opções que podem user usadas pela aplicação ao 
       # customizar as componentes de uma configuração, armazenada em
@@ -565,8 +573,7 @@ def process_args(applications_config):
       # configurações da aplicação, cuja chave no dicionário com as
       # configurações de todas as aplicações applications_configs é dada
       # por application_id. 
-      possible_configuration_options = applications_config[application_id][
-        'user']['suggestions_map']
+      possible_configuration_options = user_config['suggestions_map'].keys()
 
   # Cria um objeto cuja referência será armazenada em opções para 
   # agrupar as opções de customização dos recursos (componentes) de 
@@ -575,6 +582,7 @@ def process_args(applications_config):
   # antes dos textos com as descrições de cada opção de customização
   # do script.
   customizar = parser.add_argument_group("Opções de customização")
+  
   # Adiciona ao grupo de opções de customização, referenciado por 
   # customizar, a opção -n ou --nodes que permite ao usuário definir os
   # possíveis valores da variável de configuração que define os números 
@@ -791,6 +799,74 @@ def process_args(applications_config):
     # é uma das que podem ser otimizadas pelo script de otimização. 
       print(f"⚠️ A otimização da execução da aplicação {application_args[0]} "
             "ainda não é suportada!")
+    else:
+      # Verifica se existem parâmetros obrigatórios logo após o nome da
+      # aplicação. A verificação precisará ser feita se a chave 
+      # 'required_initial_params' estiver definida no dicionário 
+      # da aplicação referenciado pela chave 'user' do dicionário com as 
+      # configurações da aplicação, que é o dicionário com as 
+      # configurações de aplicação usadas pelo script de otimização.
+      if 'required initial params' in user_config: 
+        # Como a chave existe, então temos parâmetros obrigatórios no
+        # depois do nome do executável da aplicação. Isso ocorre, por
+        # exemplo, com o GROMACS, que exigirá o comando "mdrun" logo 
+        # após o nome do executável da aplicação. Como precisamos 
+        # verificar esses parâmetros, armazenamos referência da lista 
+        # definida pela chave 'required_initial_params' em 
+        # required_initial_params para facilitar o acesso a essa lista.
+        required_initial_params = user_config['required_initial_params']
+
+        # Verifica se o número de parâmetros passados pelo usuário é 
+        # menor do que o número de parâmetros obrigatórios.
+        if len(application_args) < len(required_initial_params):
+          # Como o número de parâmetros passados pelo usuário é menor do
+          # que o número de parâmetros obrigatórios, então imprimimos 
+          # uma mensagem de erro informando que os parâmetros 
+          # obrigatórios não foram passados,
+          print("❌ Parâmetros obrigatórios da aplicação "
+                f"{application_name} não foram passados. São necessários "
+                "os seguintes parâmetros obrigatórios: "
+                f"{', '.join(required_initial_params)}")
+
+          # Como não temos os parâmetros obrigatórios, então retornamos
+          # None para os três elementos da tupla para indicar que um
+          # erro ocorreu ao processar os parâmetros da aplicação.
+          return None, None, None
+        
+        # Como o número de parâmetros passados pelo usuário da aplicação
+        # é maior ou igual ao número de parâmetros obrigatórios, então
+        # vamos verificar se os parâmetros obrigatórios foram passados 
+        # corretamente, ou seja, se os parâmetros obrigatórios estão na 
+        # mesma ordem que a lista de parâmetros obrigatórios definida 
+        # pela lista required_initial_params. 
+        for i, param in enumerate(required_initial_params):
+          # Verifica se o parâmetro obrigatório na posição i da lista
+          # required_initial_params é igual ao parâmetro passado pelo 
+          # usuário na posição i da lista application_args, com os 
+          # parâmetros da aplicação passados por ele.
+          if application_args[i] != param:
+            # Como o parâmetro obrigatório da posição i não teve o valor
+            # correto, então imprimimos uma mensagem de erro informando
+            # que um parâmetro obrigatório da aplicação não foi passado 
+            # corretamente,
+            print(f"❌ Parâmetro obrigatório da aplicação "
+                  f"{application_name} incorreto. Esperado: {param}, "
+                  f"passado: {application_args[i]}")
+
+          # Como não temos os parâmetros obrigatórios, então retornamos
+          # None para os três elementos da tupla para indicar que um
+          # erro ocorreu ao processar os parâmetros da aplicação.
+          return None, None, None
+
+        # Remove da lista de parâmetros da aplicação, os parâmetros
+        # obrigatórios, que são os primeiros elementos da lista 
+        # application_args, para que a lista application_args  contenha 
+        # somente os parâmetros opcionais da aplicação e as opções da
+        # aplicação (os parâmetros e opções obrigatórias, mas não fixas,
+        # usadas no treinamento diretamente ou após serem convertidos
+        # serão verificados depois quando processarmos os parâmetros de
+        # aplicação passados pelo usuário que usaremos).    
+        application_args = application_args[len(required_initial_params):]
     
   # Retorna a tupla composta pelo objeto da classe NameSpace com os 
   # parâmetros do script de otimização, se o usuário usou o separador
@@ -1028,7 +1104,7 @@ def get_options_suggestion(suggestion_args):
     # para inteiro descritas anteriormente.    
     except Exception as e:
       # Se ocorrer alguma exceção, indicando um erro ao tentar converter
-      # os inteiros, é retornado None ao invés da lista.    
+      # os inteiros, é retornado None ao invés da lista.
       return None
   
   # Como podem ser gerados valores duplicados ao processar as strings em
@@ -1240,6 +1316,20 @@ def convert_user_params(required_application_params, conversions,
          modelos, como foi definido na tabela com as relação entre
          benchmark, classe, Zone X, Zone Y, iteration, Grid X, Grid Y e
          GridZ dada no artigo estendido do SSCAD.
+  "function": Define que um parâmetro da aplicação, usado ao treinar os
+              modelos, é definido a partir de uma função que recebe como
+              parâmetros um ou mais parâmetros da aplicação passados
+              diretamente pelo usuário, e que retorna o valor do
+              parâmetro da aplicação usado ao treinar os modelos. A
+              função é definida em um arquivo .py, que será importado
+              dinamicamente, e a função a ser usada é definida pelo nome
+              da função, que será chamada com os parâmetros passados pelo
+              usuário, que são definidos na tupla associada a chave
+              "function" do dicionário conversions. A função deve 
+              retornar o valor do parâmetro da aplicação usado ao 
+              treinar os modelos, que pode ser um inteiro ou um número
+              de ponto flutuante ou uma string, dependendo do parâmetro
+              da aplicação. 
 
   Parâmetros:
     required_application_params (NameSpace): Objeto com todos os
@@ -1433,34 +1523,33 @@ def convert_user_params(required_application_params, conversions,
     mapeamento dessa variável.
 
     Parâmetros:
-         user_arg_name: Nome da variável que será mapeada, ou seja,
-                        para a qual iremos usar a tabela de mapeamento
-                        para obter o seu valor, de acordo com os valores
-                        das variáveis de aplicação cujos nomes são
-                        passados a partir do segundo elemento da tupla
-                        args definida a seguir. O nome da variável
-                        precisa ser fornecido para saber qual coluna da
-                        tabela de mapeamento deveremos considerar.
-         args (tuple): Tupla em que o primeiro elemento é o nome do
-                       arquivo com a tabela com os mapeamentos das
-                       variáveis da aplicação definidas pelo usuário nas
-                       variáveis de aplicação efetivamente usadas ao
-                       treinar os modelos, e as strings com os nomes das
-                       variáveis de aplicação definidas pelo usuário
-                       cujos valores serão usados ao fazer o mapeamento.
- 
-       Retorna: 
-          int | float | None: O valor mapeado para a variável de
-                              aplicação, efetivamente usada para treinar
-                              os modelos, cujo nome foi dado em
-                              user_arg_name, se nenhum erro ocorrer
-                              durante o mapeamento. O tipo no caso de
-                              não existirem erros dependerá do valor
-                              definido para a variável user_arg_name na
-                              tabela de mapeamento. Se algum erro
-                              ocorrer durante o mapeamento, retorna
-                              None.
-  
+      user_arg_name: Nome da variável que será mapeada, ou seja, para a 
+                     qual iremos usar a tabela de mapeamento  para obter
+                     o seu valor, de acordo com os valores
+                     das variáveis de aplicação cujos nomes são
+                     passados a partir do segundo elemento da tupla
+                     args definida a seguir. O nome da variável
+                     precisa ser fornecido para saber qual coluna da
+                     tabela de mapeamento deveremos considerar.
+      args (tuple): Tupla em que o primeiro elemento é o nome do
+                    arquivo com a tabela com os mapeamentos das
+                    variáveis da aplicação definidas pelo usuário nas
+                    variáveis de aplicação efetivamente usadas ao
+                    treinar os modelos, e as strings com os nomes das
+                    variáveis de aplicação definidas pelo usuário
+                    cujos valores serão usados ao fazer o mapeamento.
+
+    Retorna: 
+      int | float | None: O valor mapeado para a variável de
+                          aplicação, efetivamente usada para treinar
+                          os modelos, cujo nome foi dado em
+                          user_arg_name, se nenhum erro ocorrer
+                          durante o mapeamento. O tipo no caso de
+                          não existirem erros dependerá do valor
+                          definido para a variável user_arg_name na
+                          tabela de mapeamento. Se algum erro
+                          ocorrer durante o mapeamento, retorna
+                          None.
     """
  
     # O primeiro elemento da tupla args é o nome do arquivo com a tabela
@@ -1651,6 +1740,123 @@ def convert_user_params(required_application_params, conversions,
       # retornamos None.
       return None
 
+  def function_func(user_arg_name, *args):
+    """
+    Função para executar uma função definida pelo administrador do 
+    sistema, que será usada para converter um ou mais parâmetros da 
+    aplicação definidos pelo usuário em um parâmetro da aplicação
+    efetivamente usado ao treinar os modelos. A tupla, neste caso, terá
+    como primeiro elemento o nome da função a ser executada, e os demais 
+    elementos serão os nomes das variáveis de aplicação definidas pelo 
+    usuário que serão passadas como parâmetros para a função.
+
+    Parâmetros:
+      user_arg_name: Nome da variável que será mapeada, ou seja,
+                    para a qual iremos usar a tabela de mapeamento
+                    para obter o seu valor, de acordo com os valores
+                    das variáveis de aplicação cujos nomes são
+                    passados a partir do segundo elemento da tupla
+                    args definida a seguir. O nome da variável
+                    precisa ser fornecido para saber qual coluna da
+                    tabela de mapeamento deveremos considerar.
+      args (tuple): Tupla em que o primeiro elemento é o nome da 
+                    biblioteca (arquivo) com a função a ser executada, 
+                    o segundo elemento é o nome da função a ser 
+                    executada (importada da biblioteca), e os demais 
+                    elementos são os nomes das variáveis de aplicação 
+                    definidas pelo usuário, cujos valores serão passados
+                    como parâmetros para a função.
+
+    Retorna:
+      int | float | str | None: O valor retornado pela função definida 
+                                pelo usuário, que será usado como valor
+                                do parâmetro da aplicação efetivamente 
+                                usado ao treinar os modelos. Se algum 
+                                erro ocorrer ao executar a função, 
+                                retorna None.
+    """
+
+    # O primeiro elemento da tupla args é o nome da biblioteca (arquivo) 
+    # com a função a ser executada.
+    import_library_name = args[0]
+
+    # O segundo elemento da tupla args é o nome da função a ser executada.
+    function_name = args[1]
+    
+    # Os demais elementos da tupla args são os nomes das variáveis de 
+    # aplicação definidas pelo usuário, cujos valores serão passados 
+    # como parâmetros para a função.
+    variable_names = args[2:] 
+
+    # Define o nome da função no dicionário function_map_dict, que será 
+    # a chave para armazenar o valor retornado pela função, que será 
+    # usado como valor do parâmetro da aplicação efetivamente usado ao 
+    # treinar os modelos.
+    function_key = f"{import_library_name}.{function_name}"
+
+    # Verifica se a chave function_key existe no dicionário 
+    # function_map_dict.
+    if function_key not in function_map_dict.keys():
+      # Usa a função import_module do Python para importar dinamicamente a
+      # biblioteca (arquivo) com o nome dado em import_library_name, que
+      # deve estar no mesmo diretório do script de otimização, e retorna a
+      # referência para a biblioteca importada, que é armazenada em
+      # imported_library.
+      imported_library = import_module(f"apps.{import_library_name}")
+
+      # Usa a função getattr do Python para obter a referência para a 
+      # função a ser executada, que está na biblioteca importada, e 
+      # retorna a referência para a função, que é armazenada em function_
+      # to_call.
+      function_to_call = getattr(imported_library, function_name, None)
+
+      if function_to_call is None:
+        # Se a função não existir na biblioteca importada, então o
+        # usuário definiu incorretamente a função a ser executada, e
+        # precisamos informar o erro para o usuário, que deverá reportar
+        # o erro ao suporte do script de otimização.
+        print(f"❌ A função {function_name} não existe na biblioteca "
+              f"{import_library_name}! Por favor, reporte este erro ao "
+              "administrador do sistema!")
+        raise ImportError(f"A função de conversão {function_name} não existe "
+                          f"no módulo {imported_library}!", 
+                          name=imported_library)
+      else:
+        # Chama a função a ser executada, passando como parâmetros os 
+        # valores das variáveis de aplicação definidas pelo usuário, 
+        # cujos nomes estão em args e cujos calores estão no objeto da 
+        # classe NameSpace required_application_params, e retorna o 
+        # dicionário com os parâmetros da aplicação efetivamente usados 
+        # ao treinar os modelos, obtidos a partir dos parâmetros da
+        # aplicação definidos pelos usuários armazenados em 
+        # required_application_params
+        converted_application_params = function_to_call(
+          variable_names,
+          required_application_params
+        )
+
+        # Salva o dicionário com os parâmetros da aplicação efetivamente 
+        # usados ao treinar os modelos na entrada do dicionário 
+        # function_map_dict, para que se a função fosse chamada 
+        # novamente com os mesmos parâmetros, o valor retornado pela 
+        # função seria obtido diretamente do dicionário 
+        # function_map_dict, sem a necessidade de executar a função 
+        # novamente, o que economiza tempo de execução do script de 
+        # otimização.
+        function_map_dict[function_key] = converted_application_params
+
+    # Agora que existe uma entrada no dicionário function_map_dict com 
+    # a chave function_key, e ela aponta para o dicionário com os 
+    # parâmetros da aplicação efetivamente usados ao treinar os 
+    # modelos, e que foram obtidos pela função. podemos retornar a 
+    # função get do dicionário com o valor do parâmetro user_arg_name, 
+    # que é o valor do parâmetro da aplicação efetivamente usado que
+    # desejamos obter o valor. Se não existir o parâmetro no 
+    # dicionário, retorna None. Por isso usamos a função get, que
+    # permite retornar o valor da chave ou um valor default, None 
+    # neste caso, se a chave n~;ao existir.
+    return function_map_dict[function_key].get(user_arg_name, None)
+
   def invalid_func(operation_type):
     """
     Função para gerar um erro se o nome que identifica a conversão for 
@@ -1689,6 +1895,16 @@ def convert_user_params(required_application_params, conversions,
   # Grid X, Grid Y e Grid Z, como mostrado na tabela do nosso artigo
   # estendido do SSCAD.
   dataframe_map_dict = {}
+
+  # Dicionário com os resultados das funções usadas pela conversão 
+  # "function" que gera os parâmetros da aplicação, para garantir que 
+  # a função seja executada somente uma vez se  for usadas em mais de um 
+  # mapeamento. Neste dicionário, cada chave é composto pelo nome da
+  # função, que será chamada para gerar o valor do parâmetro da 
+  # aplicação. Um exemplo é o GROMACS, que tem uma função que gera o 
+  # valor dos parâmetros da aplicação usados a partir do arquivo no
+  # formato tpr usado pela simulação.
+  function_map_dict = {}
 
   # Usamos o block try-except para capturar eventuais erros, como um
   # arquivo inexistente ou uma chave inválida, que possam ser gerados
@@ -1745,6 +1961,7 @@ def convert_user_params(required_application_params, conversions,
         'copy': partial(copy_func, *conversion_args),
         'filesize': partial(filesize_func, *conversion_args),
         'map':  partial(map_func, variable, *conversion_args),
+        'function': partial(function_func, variable, *conversion_args),
         'invalid': partial(invalid_func, conversion_type)
       }
 
@@ -1778,6 +1995,8 @@ def convert_user_params(required_application_params, conversions,
         # erros, retorna None ao invés do dicionário
         # converted_user_params com as variáveis de aplicação e seus
         # valores convertidos.
+        print(f"Entrei aqui variable = {variable}!")
+        print(f"Entrei aqui converted_value = {converted_value}!")
         return None
       
       # Como a conversão para a variável de aplicação variable foi feita
@@ -1834,8 +2053,28 @@ def convert_user_params(required_application_params, conversions,
     # dicionário com os valores convertidos das variáveis de aplicação.
     return None
 
-  # Ocorreu uma exceção inesperada ao tentar fazer as conversões, 
-  # provavelmente devido a um erro no código do script de otimização.
+  # Ocorreu um erro ao importar uma função de conversão.
+  except ImportError as e:
+    print("❌ Erro ao gerar os parâmetros da aplicação para as predições, uma "
+          f"classe não existe no módulo {e.name}!")
+    print(f"❌ Mensagem de erro: {str(e)}!")
+    print("❌ Por favor, reporte este erro ao administrador do sistema!")
+
+    # Como oo[correu una exceção inesperada, retorna None ao invés do 
+    # dicionário com os valores convertidos das variáveis de aplicação.
+    return None
+
+  # Ocorreu um erro ao importar um dos modelos.
+  except ModuleNotFoundError as e:
+    print("❌ Erro ao gerar os parâmetros da aplicação para as predições, uma "
+          f"biblioteca {e.name} errada foi usada")
+    print(f"❌ Mensagem de erro: {str(e)}!")
+    print("❌ Por favor, reporte este erro ao administrador do sistema!")
+
+    # Como oo[correu una exceção inesperada, retorna None ao invés do 
+    # dicionário com os valores convertidos das variáveis de aplicação.
+    return None
+
   except Exception as e:
     print("❌ Erro desconhecido ao processar o valor da opção "
           f"{', '.join(e.args)}")
@@ -3683,7 +3922,6 @@ def optimize_application(configs_file_path, system_config, application_config,
       suggestions_map, user_args,
       application_partitions_list
     )
-
     # Verifica se algum erro ao processar os valores customizados para
     # as componentes da configuração.
     if not status:
@@ -4069,12 +4307,14 @@ def optimize_application(configs_file_path, system_config, application_config,
   # aplicação.
   except KeyError as e:
     if application_name is None:
+      
       print("❌ Erro ao processar uma das estruturas indexadas por chave, a "
             f"chave {e.args[0]} não existe, ao inicializar as otimizações!")
     else:
       print("❌ Erro ao processar uma das estruturas indexadas por chave, a "
             f"chave {e.args[0]} não existe, ao otimizar a aplicação "
             f"{application_name}!")
+      print(f"❌ Chave não encontrada: {e.args[0]}")
     print("❌ Por favor, reporte este erro ao administrador do sistema!")
 
     # Como ocorreu uma exceção antes do término de todas as operações

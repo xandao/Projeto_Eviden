@@ -120,6 +120,27 @@ def process_script_args():
     )
   )
 
+  # Adiciona ao grupo de opções principais, referenciado por options, o
+  # parâmetro command, que é obrigatório e define a lista de caminhos
+  # com os arquivos de conjunto de dados. O parâmetro "type" com a
+  # classe str define que o parâmetro usa strings, o parâmetro "nargs" 
+  # com a string "*" indica que o parâmetro recebe zero ou mais strings
+  # (devido ao "type" ser "str"), e o parâmetro "help" define uma
+  # descrição para a opção. 
+  options.add_argument(
+    "final_dataset_path", 
+    type=str, 
+    nargs=1, 
+    help=textwrap.dedent(
+      """\
+        Caminho do arquivo como conjunto dados final, que será gerado a 
+        partir da junção dos arquivos de conjunto de dados passados na
+        linha de comando e da extensão, se a opção de extensão for 
+        usada. O arquivo final será um arquivo no formato CSV.
+      """
+    )
+  )
+
   # Adiciona ao grupo de opções gerais, referenciado por options, a opção
   # -v ou --verbose que habilita a verbosidade do script de treinamento,
   # mostrando diversas informações sobre o processo de treinamento dos
@@ -185,7 +206,7 @@ def process_script_args():
   # a primeira string o comando a ser executado (applications, models ou
   # train) e as demais strings, se existirem, os parâmetros do comando.
   dataset_files_path = args.dataset_files_path
-
+  final_dataset_path = args.final_dataset_path
   if args.extends: # args.extends -> None
     extends_column, extends_table = args.extends
   else:
@@ -195,9 +216,11 @@ def process_script_args():
   # Retorna uma tupla com três elementos, sendo o primeiro a lista com o
   # comando a ser executado e seus parâmetros, e o segundo um booleano
   # indicando se a verbosidade está habilitada.
-  return dataset_files_path, extends_column, extends_table, verbose
+  return (dataset_files_path, final_dataset_path, extends_column, 
+          extends_table, verbose)
 
-def read_training_data(dataset_files, extends_column, extends_table, 
+def read_training_data(dataset_files, final_dataset_file, extends_column, 
+                       extends_table, 
                        verbose=False):
   """
   Função para ler os dados de treinamento de uma aplicação, usando as
@@ -261,19 +284,38 @@ def read_training_data(dataset_files, extends_column, extends_table,
       # Remove as linhas duplicadas do DataFrame principal. 
       dataset = dataset.drop_duplicates() 
 
+    # Determina quais colunas do conjunto de dados tem valores Nan, pois
+    # elas serão descartadas.
+    colunas_com_nan = dataset.columns[dataset.isna().any()].tolist()
+
+    # Verifica se existem colunas com valores NaN no conjunto de dados 
+    # final.
+    if colunas_com_nan: 
+      # Como existem colunas com valores NaN no conjunto de dados final, 
+      # então imprimimos uma mensagem de aviso informando quais são 
+      # essas colunas.
+      print(f"⚠️ A(s) coluna(s) {','.join(colunas_com_nan)} possuem valores "
+             "NaN no conjunto de dados final e será(rão) descartada(s).")
+
+      # Depois de imprimir a mensagem de aviso, descartamos as colunas 
+      # com valores NaN do conjunto de dados final, usando o método 
+      # dropna do Pandas.
+      dataset = dataset.dropna(axis=1, how='any')
+
     # Se a verbosidade está habilitada, imprimimos o conjunto de dados
     # original da aplicação e os dados estatísticos referentes a esse
     # conjunto de dados.
     if verbose:
       # Imprime o conjunto de dados original da aplicação final, já com
       # todos os conjuntos de dados concatenados.
-      print("➖➡️ Conjunto de dados original da aplicação:")
+      print(f"➡️ Conjunto de dados original da aplicação ({len(dataset)} no "
+            "total)")
       print("\n", dataset.to_markdown(tablefmt="grid", floatfmt=".2f"), "\n", 
             sep="")
 
       # Imprime os dados estatísticos referentes a esse conjunto de
       # dados.
-      print("➖➖➡️ Dados estatísticos referentes ao conjunto de dados "
+      print("➖➡️ Dados estatísticos referentes ao conjunto de dados "
             "original:")
       print("\n", dataset.describe().to_markdown(tablefmt="grid", 
                                                  floatfmt=".2f"), "\n", sep="")
@@ -284,48 +326,108 @@ def read_training_data(dataset_files, extends_column, extends_table,
       dataset_hash = hashlib.md5(
         pd.util.hash_pandas_object(dataset,  index=True).values.tobytes()
       ).hexdigest()
-      print(f"➖➖➡️ Dataset hash: {dataset_hash}")
 
+      # Imprime a hash do conjunto de dados original.
+      print(f"➡️ Hash do conjunto de dados original: {dataset_hash}")
+
+    # Estende a tabela com as informações adicionais, se a opção de 
+    # extensão foi passada na linha de comando, ou seja ,se 
+    # extends_column e extends_table não são None. A extensão é feita 
+    # usando a função merge do pandas, que faz um
+    if extends_column is not None and extends_table is not None:
+      # Primeiramente precisamos ler a tabela com as informações 
+      # adicionais, que é um arquivo CSV, e armazenar o resultado em um 
+      # DataFrame temporário.
+      extends_df = pd.read_csv(extends_table)
+      # Se a verbosidade está habilitada, imprimimos a tabela com as 
+      # informações adicionais, que será usada para estender o conjunto 
+      # de dados final.
+      if verbose:
+        # Imprime o conjunto de dados original da aplicação final, já com
+        # todos os conjuntos de dados concatenados.
+        print("➖➡️ Tabela com os dados a serem adicionados no conjunto de "
+              "dados final:")
+        print("\n", extends_df.to_markdown(tablefmt="grid", floatfmt=".2f"), "\n", 
+              sep="")
+
+      # Fazemos a junção do DataFrame principal com o DataFrame temporário
+      # usando a função merge do pandas, que faz um join entre os dois
+      # DataFrames, usando a coluna especificada em extends_column como
+      # chave para a junção. O resultado é armazenado no DataFrame
+      # principal, que agora contém as colunas adicionais da tabela com
+      # as informações adicionais.
+      dataset = pd.merge(dataset, extends_df, on=extends_column, how='left')
+
+    # Se a verbosidade está habilitada, imprimimos o conjunto de dados
+    # original da aplicação e os dados estatísticos referentes a esse
+    # conjunto de dados.
+    if verbose:
+      # Imprime o conjunto de dados original da aplicação final, já com
+      # todos os conjuntos de dados concatenados.
+      print(f"➡️ Conjunto de dados final da aplicação com as extensões ("
+            f"{len(dataset)} no total)")
+      print("\n", dataset.to_markdown(tablefmt="grid", floatfmt=".2f"), "\n", 
+            sep="")
+
+      # Imprime os dados estatísticos referentes a esse conjunto de
+      # dados.
+      print("➖➡️ Dados estatísticos referentes ao conjunto de dados "
+            "final:")
+      print("\n", dataset.describe().to_markdown(tablefmt="grid", 
+                                                 floatfmt=".2f"), "\n", sep="")
+      
+      # Gera um hash exato dos do conjunto de dados, para verificar se
+      # existem alterações quando o treinamento é feito em máquinas
+      # diferentes.
+      dataset_hash = hashlib.md5(
+        pd.util.hash_pandas_object(dataset,  index=True).values.tobytes()
+      ).hexdigest()
+
+      # Imprime a hash do conjunto de dados final.
+      print(f"➡️ Hash do conjunto de dados final: {dataset_hash}")
+
+    # Salva o conjunto de dados final em um arquivo CSV, cujo nome é
+    # passado na linha de comando, e que será usado para treinar os
+    # modelos de predição.
+    dataset.to_csv(final_dataset_file, index=False) 
+ 
     # Como conseguimos ler o(s) conjunto(s) de dados, então retornamos o
     # DataFrame com esse(s) conjunto(s).
-    return dataset
+    return True
 
   # O arquivo não foi encontrado.
   except FileNotFoundError as e:
     print(f"❌ O arquivo {file_name} não foi encontrado!")
-    print("❌ Por favor, reporte este erro ao administrador do sistema!")
-
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+  
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
 
   # O caminho é para um diretório e não um arquivo.
   except IsADirectoryError as e:
     print(f"❌ O caminho {file_name} é um diretório!")
-    print("❌ Por favor, reporte este erro ao administrador do sistema!")
-
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+  
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
 
   # O arquivo não pôde ser aberto devido a problemas de permissão.
   except PermissionError as e:
     print(f"❌ Erro de permissão ao acessar o arquivo {file_name}!")
-    print("❌ Por favor, reporte este erro ao administrador do sistema!")
 
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+
+    # lidos com sucesso.
+    return False
 
   # Ocorreu um erro de I/O ao acessar o arquivo.
   except IOError as e:
     print(f"❌ Erro de I/O ao acessar o arquivo {file_name}!")
     print(f"❌ Código do erro: {e.errno}; Mensagem: {e.strerror}!")
-    print("❌ Por favor, reporte este erro ao administrador do sistema!")
 
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
 
   # Ocorreu um erro de codificação dos caracteres do arquivo, por 
   # exemplo, o arquivo está no formato Latin-1 ao invés do UTF-8.
@@ -335,9 +437,9 @@ def read_training_data(dataset_files, extends_column, extends_table,
     print(f"❌ Parâmetros do erro: {e.args}!")
     print(f"❌ Mensagem de erro: {str(e)}!")
 
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
 
   # Algumas das colunas especificadas em used_columns não existem no
   # arquivo.
@@ -347,15 +449,46 @@ def read_training_data(dataset_files, extends_column, extends_table,
     print(f"❌ Parâmetros do erro: {e.args}!")
     print(f"❌ Mensagem de erro: {str(e)}!")
 
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
+
+  # Uma chave não existe
+  except KeyError as e:
+    print(f"❌ Fou usada uma ma chave não existe em um DataFrame!")
+    print(f"❌ Mensagem de erro: {str(e)}!")
+
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
+
 
   # Ocorreu alguma outra exceção inesperada.
   except Exception as e:
     print(f"❌ Erro desconhecido ao acessar o arquivo {file_name}!")
     print(f"❌ Mensagem de erro: {str(e)}!")
 
-    # Retorna None porque o(s) conjunto(s) de dados não foi(foram) lidos
-    # com sucesso.
-    return None
+    # Retorna False porque o(s) conjunto(s) de dados não foi(foram) 
+    # lidos com sucesso.
+    return False
+
+# Processa a linha de comando do script de junção das bases de dados.
+(
+  dataset_files_path, 
+  final_dataset_path, 
+  extends_column, 
+  extends_table, 
+  verbose
+) = process_script_args()
+
+# Gera o novo conjunto de dados, lendo os arquivos com os conjuntos de
+# dados de uma  aplicação, concatenando-os em um único conjunto de 
+# dados e estendendo o conjunto de dados com as informações adicionais, 
+# se a opção de extensão foi passada na linha de comando.
+final_dataset = read_training_data(
+  dataset_files_path, 
+  final_dataset_path[0], 
+  extends_column, 
+  extends_table, 
+  verbose=verbose
+) 

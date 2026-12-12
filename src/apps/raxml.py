@@ -44,8 +44,8 @@ def get_mafft_info(args, required_application_params):
       # o comprimento do alinhamento, na chave 'Alignment length' e o 
       # número de sequências, na chave 'Number of sequences'.
       info_alignment = {
-          "Alignment length": alignment_length,
-          "Number of sequences": num_seqs
+          "Tamanho do alinhamento": alignment_length,
+          "Número de genomas": num_seqs
       }
 
       # Retorna o dicionário com as informações do alinhamento.

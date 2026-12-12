@@ -1,25 +1,43 @@
 {
-  "suggestions_parameters": ["NNodes", "Processo p/ no", "Thread p/ proc.",
-                             "GPUs p/ no"],
-  "application_parameters": ["dt", "coulombtype-PME", "coulombtype-Cut-off", 
-                             "coulombtype-Reaction-Field", "coulombtype-Ewald",
-                             "coulombtype-P3M-AD", "rcoulomb", "rvdw", 
-                             "fourierspacing", "natoms", "box X", "box Y", 
-                             "box Z"],
-  "name": "raxml",
+  "suggestions_parameters": [
+    "NNodes",
+    "Processo p/ no",
+    "Thread p/ proc.",
+    "GPUs p/ no"
+  ],
+  "application_parameters": [
+    "dt",
+    "coulombtype-PME",
+    "coulombtype-Cut-off",
+    "coulombtype-Reaction-Field",
+    "coulombtype-Ewald",
+    "coulombtype-P3M-AD",
+    "rcoulomb",
+    "rvdw",
+    "fourierspacing",
+    "natoms",
+    "box X",
+    "box Y",
+    "box Z"
+  ],
+  "name": "gromacs",
   "estimated_parameters": {
     "suggestion": "EDP",
     "time": "ElapsedRaw"
   },
   "training": {
     "group_parameters": ["nsteps", "Tamanho"],
-    "filter_parameters": ["ElapsedRaw", "Consumo de Energia Total - CPUs (J)", 
-                          "Consumo de Energia Total - GPUs (J)", "EDP"],
-    "dataset_files": [
-    ]
+    "filter_parameters": [
+      "ElapsedRaw",
+      "Consumo de Energia Total - CPUs (J)",
+      "Consumo de Energia Total - GPUs (J)",
+      "EDP"
+    ],
+    "dataset_files": []
   },
   "user": {
     "executable_names": ["gmx-mpi", "gmx"],
+    "required_initial_params": ["mdrun"],
     "script_template_name": "gromacs_template.sh",
     "suggestions_map": {
       "nodes": "NNodes",
@@ -37,36 +55,43 @@
         "params": ["-s"],
         "type": "string",
         "help": "Arquivo de entrada com a simulação no formato tpr."
-      },
-      "Commando": {
-        "params": ["commando"],
-        "type": "string",
-        "requires": ["mdrun"],
-        "help": "O comando a ser executado deve obrigatoriamente ser o mdrun."
       }
     },
     "conversions": {
       "nsteps": ["copy", "nsteps"],
       "Tamanho": ["filesize", "Arquivo"],
-      "dt": ["function", "gromacs", "gromacs_computador", "Arquivo"],
-      "coulombtype-PME": ["function", "gromacs", "gromacs_computador", 
-                          "Arquivo"],
-      "coulombtype-Cut-off": ["function", "gromacs", "gromacs_computador", 
-                              "Arquivo"],
-      "coulombtype-Reaction-Field": ["function", "gromacs", 
-                                     "gromacs_computador", "Arquivo"],
-      "coulombtype-Ewald": ["function", "gromacs", "gromacs_computador", 
-                            "Arquivo"],
-      "coulombtype-P3M-AD,rcoulomb": ["function", "gromacs", 
-                                      "gromacs_computador", "Arquivo"],
-      "rvdw": ["function", "gromacs", "gromacs_computador", "Arquivo"],
-      "fourierspacing": ["function", "gromacs", "gromacs_computador", 
-                         "Arquivo"],
-      "natoms": ["function", "gromacs", "gromacs_computador", 
-                 "Arquivo"],
-      "box X": ["function", "gromacs", "gromacs_computador", "Arquivo"],
-      "box Y": ["function", "gromacs", "gromacs_computador", "Arquivo"],
-      "box Z": ["function", "gromacs", "gromacs_computador", "Arquivo"]
+      "dt": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "coulombtype-PME": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "coulombtype-Cut-off": [
+        "function",
+        "gromacs",
+        "get_info_tpr_cat",
+        "Arquivo"
+      ],
+      "coulombtype-Reaction-Field": [
+        "function",
+        "gromacs",
+        "get_info_tpr_cat",
+        "Arquivo"
+      ],
+      "coulombtype-Ewald": [
+        "function",
+        "gromacs",
+        "get_info_tpr_cat",
+        "Arquivo"
+      ],
+      "coulombtype-P3M-AD,rcoulomb": [
+        "function",
+        "gromacs",
+        "get_info_tpr_cat",
+        "Arquivo"
+      ],
+      "rvdw": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "fourierspacing": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "natoms": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box X": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box Y": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box Z": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"]
     },
     "slurm": [
       {
