@@ -632,7 +632,8 @@ def get_training_data(dataset_files, system_config, used_columns,
         # necessária, removemos ela do conjunto de dados.
         dataset = dataset.drop(categorical_variable, axis='columns')
 
-    # Depois de converter as variáveis categorias, vamos ordenar as 
+    # Depois de ler os conjuntos de dados, concatená-los e, se 
+    # necessário, converter as variáveis categorias, vamos ordenar as 
     # linhas do conjunto de dados pela lista ordering_parameters, se 
     # a lista foi definida, ou seja, não é None, em ordem crescente,
     # seguindo a ordem das colunas da lista da esquerda para a direita.
