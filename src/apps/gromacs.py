@@ -17,8 +17,8 @@ CHAVE_CATEGORIA = "coulombtype"
 LISTA_CATEGORIAS = ["PME", "Cut-off", "Reaction-Field", "Ewald", 
                     "P3M-AD"]
 
-def get_info_tpr_cat(args, required_application_params, str_mapeamento="XYZ", 
-                     precisao=4):
+def get_info_tpr(args, required_application_params, str_mapeamento="XYZ", 
+                 precisao=4):
 
   # Como todas as variáveis da aplicação definidas pelo usuário estão
   # armazenadas no objeto da classe NameSpace
@@ -232,8 +232,8 @@ def get_info_tpr_cat(args, required_application_params, str_mapeamento="XYZ",
 
     return None
 
-def get_info_tpr(args, required_application_params, str_mapeamento="XYZ", 
-                 precisao=4):
+def get_info_tpr_cat(args, required_application_params, str_mapeamento="XYZ", 
+                     precisao=4):
 
   # Como todas as variáveis da aplicação definidas pelo usuário estão
   # armazenadas no objeto da classe NameSpace

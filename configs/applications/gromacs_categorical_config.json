@@ -20,7 +20,10 @@
     "box Y",
     "box Z"
   ],
-  "name": "gromacs_local",
+  "categorical_parameters": {
+    "coulombtype": ["PME", "Cut-off", "Reaction-Field", "Ewald", "P3M-AD"]
+  },
+  "name": "gromacs_categorical",
   "estimated_parameters": {
     "suggestion": "EDP",
     "time": "ElapsedRaw"
@@ -36,7 +39,7 @@
     "dataset_files": []
   },
   "user": {
-    "executable_names": ["gmx-mpi", "gmx"],
+    "executable_names": ["gmx-mpi-cat", "gmx-cat"],
     "required_initial_params": ["mdrun"],
     "script_template_name": "gromacs_template.sh",
     "suggestions_map": {
@@ -60,42 +63,19 @@
     "conversions": {
       "nsteps": ["copy", "nsteps"],
       "Tamanho": ["filesize", "Arquivo"],
-      "dt": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"],
-      "coulombtype-PME": [
-        "function",
-        "gromacs_local",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
-      "coulombtype-Cut-off": [
-        "function",
-        "gromacs_local",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
-      "coulombtype-Ewald": [
-        "function",
-        "gromacs_local",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
-      "coulombtype-P3M-AD,rcoulomb": [
-        "function",
-        "gromacs_local",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
-      "rvdw": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"],
+      "dt": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "coulombtype": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "rvdw": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
       "fourierspacing": [
         "function",
         "gromacs_local",
         "get_info_tpr_cat",
         "Arquivo"
       ],
-      "natoms": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"],
-      "box X": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"],
-      "box Y": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"],
-      "box Z": ["function", "gromacs_local", "get_info_tpr_cat", "Arquivo"]
+      "natoms": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box X": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box Y": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "box Z": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"]
     },
     "slurm": [
       {

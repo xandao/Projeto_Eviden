@@ -28,6 +28,7 @@ import time
 import sklearn
 import numpy as np
 import hashlib
+from sklearn.preprocessing import OneHotEncoder
 
 def read_configs(verbose=False):
   """
@@ -515,11 +516,14 @@ def read_predictor_info_config(system_config, verbose=False):
   return (predictors_file_path, predictors_info_config, 
           predictors_info_config_obj)
 
-def read_training_data(dataset_files, system_config, used_columns, 
-                       verbose=False):
+def get_training_data(dataset_files, system_config, used_columns, 
+                      categorical_parameters=None, ordering_parameters=None, 
+                      verbose=False):
   """
   Função para ler os dados de treinamento de uma aplicação, usando as
-  informações da aplicação e do sistema.
+  informações da aplicação e do sistema, converter as variáveis 
+  categóricas do conjunto de dados lido, se necessário, e também ordenar 
+  as colunas do conjunto de dados lido, se necessário.
 
   Parâmetros:
     dataset_files (list): Lista com os nomes dos arquivos com os 
@@ -552,6 +556,11 @@ def read_training_data(dataset_files, system_config, used_columns,
     # conjuntos de dados das aplicações.
     dataset = pd.DataFrame()
 
+    # Verifica se a lista do conjunto de dados não é vazia.
+    if not dataset_files:
+      raise ValueError("A lista de caminhos dos arquivos do conjunto de dedos "
+                       "está vazia!")
+
     # Percorre todos os arquivos com os conjuntos de dados das
     # aplicações, que são passados na lista dataset_files.
     for file_name in dataset_files:
@@ -574,10 +583,69 @@ def read_training_data(dataset_files, system_config, used_columns,
       # e concatenados em um único conjunto de dados.
       dataset = pd.concat([dataset, file_dataset])  
 
-    # Como os índices dos DataFrames lidos podem ser diferentes, e como
-    # o concatenarmos os DataFrames, os índices podem ficar desordenados
-    # e podem haver índices duplicados, então redefinimos os índices do
-    # DataFrame principal.
+    # Agora vamos converter todas as variáveis categóricas usando o 
+    # OneHotEncoder do scikit-learn,
+    if categorical_parameters is not None:
+      # Como foi definido o dicionário com pelo menos uma variável 
+      # categórica, vamos converter cada uma delas, usando o 
+      # OneHotEncoder do scikit-learn. Cada chave do dicionário 
+      # representa uma variável categórica.
+      for categorical_variable in categorical_parameters.keys():
+        # A chave categorical_variable é uma referência para uma lista
+        # que, se não for vazia, tem todas as possíveis categorias da
+        # variável categórica e, em caso contrário, ou seja, a lista é
+        # vazia, as categorias deverão ser detectadas.
+        if categorical_parameters[categorical_variable]:
+          # Se a lista não é vazia, então ela tem as categorias.
+          categories = categorical_parameters[categorical_variable]
+        else:
+          # Se a lista for vazia, precisamos determinar as categorias.
+          # Para isso, vamos descobrir todos os valores (categorias) 
+          # diferentes na coluna categorical_variable.
+          categories = dataset[categorical_variable].nunique().to_list()
+
+        # Agora que sabemos todas as categorias, vamos definir os nomes
+        # das novas colunas do conjunto de dados em uma lista com a 
+        # mesma indexação das lista com as categorias. Cada coluna terá 
+        # o nome composto pelo nome da coluna categórica e a categoria
+        # representada pela coluna separadas por um "-".
+        categories_names = [
+          f"{categorical_variable}-{category}" for category in categories
+        ]
+
+        # Usa o OneHotEncoder do scikit-learn para definir as 
+        # codificações das categorias na matriz do Numpy retornada pela
+        # função e armazenada em coded_categorical_variable, sendo que 
+        # cada coluna da matriz é uma categoria codificada e cada linha
+        # um teste di conjunto de dados.
+        coded_categorical_variable = OneHotEncoder(
+          dataset[categorical_variable],
+          categories=categories
+        )
+
+        # Agora basta criar as novas colunas no conjunto de dados, 
+        # cujos nomes foram definidos, como explicado anteriormente,
+        # na lista categories_names.
+        dataset[categories_names] = coded_categorical_variable
+
+        # Como a coluna categórica categorical_variable não é mais 
+        # necessária, removemos ela do conjunto de dados.
+        dataset = dataset.drop(categorical_variable, axis='columns')
+
+    # Depois de converter as variáveis categorias, vamos ordenar as 
+    # linhas do conjunto de dados pela lista ordering_parameters, se 
+    # a lista foi definida, ou seja, não é None, em ordem crescente,
+    # seguindo a ordem das colunas da lista da esquerda para a direita.
+    if ordering_parameters:
+      # Como a lista ordering_parameters foi definida e não é vazia,
+      # vamos ordenar o conjunto de dados de acordo com as colunas da
+      # lista
+      dataset = dataset.sort_values(by=ordering_parameters)
+
+    # Como os índices dos DataFrames lidos podem ser diferentes, como
+    # o concatenarmos os DataFrames, e como podemos ter ordenado as 
+    # linhas, os índices podem ficar desordenados e podem haver índices 
+    # duplicados, então redefinimos os índices do DataFrame principal.
     dataset = dataset.reset_index(drop=True)		
 
     # Se a verbosidade está habilitada, imprimimos o conjunto de dados
@@ -2214,7 +2282,7 @@ def train_command(applications_name, applications_config, training_config,
         # configuração). Novamente usamos a conversão da lista
         # concatenada para conjunto e depois para a lista para remover
         # possíveis nomes iguais de variáveis. Como essa variável é
-        # exclusivamente usada pela função read_training_data para ler o
+        # exclusivamente usada pela função get_training_data para ler o
         # conjunto de dados da aplicação, a remoção das duplicatas é
         # para evitar que, no DataFrame que armazena o conjunto de
         # dados, existam colunas duplicadas.
@@ -2263,31 +2331,65 @@ def train_command(applications_name, applications_config, training_config,
         # aplicação.
         dataset_list = application_info['training']['dataset_files']
 
+        # Para facilitar o acesso, definimos a variável
+        # categorical_parameters as colunas categóricas que devem ser
+        # convertidas usando o OneHotEncoder da scikit-learn, ou None se
+        # nenhuma conversão foi definida. Para habilitar as conversões,
+        # a chave 'categorical_parameters' deve ser definida no 
+        # dicionário da aplicação, sendo que ela aponta para um
+        # dicionário em que cada chave é uma variável categórica 
+        # diferente, e a referência da chave é para uma lista com as 
+        # possíveis categorias. Uma lista vazia habilita a detecção 
+        # automática das categorias. Para cada possível categoria de
+        # uma das variáveis categóricas, será criada uma coluna composta
+        # pelo nome da variável categórica, um "-"", e o nome da 
+        # categoria. Isso é repetido para cada variável categórica
+        # definida por uma chave do dicionário. Todas as colunas das
+        # variáveis categóricas serão removidas do conjunto de dados.
+        categorical_parameters = application_info.get(
+          'categorical_parameters', None
+        )
+
+        # Para facilitar o acesso, definimos a variável 
+        # ordering_parameters com a lista de colunas usadas para ordenar
+        # as linhas do conjunto de dados final (após uma possível 
+        # conversão das variáveis categóricas) em ordem crescente de
+        # acordo com as colunas da lista referenciada pela chave 
+        # 'ordering_parameters' do dicionário referenciado pela chave 
+        # 'training' com as informações de treinamento.
+        ordering_parameters = application_info['training'].get(
+          'ordering_parameters', None
+        )
+
         # Inicializa a variável que irá contar o tempo total de criação
         # do preditor para a aplicação.
         total_elapsed_time = 0
 
         # Começa a medida de tempo, para calcular o tempo total de 
-        # execução da função função read_training_data.
+        # execução da função função get_training_data.
         initial_time = time.perf_counter()
 
-        # Chama a função read_training_data que lê todos os conjuntos
+        # Chama a função get_training_data que lê todos os conjuntos
         # de dados cujos nomes de arquivo são definidos pela lista 
-        # dataset_list, e retorna o conjunto de dados completo lido, 
-        # obtido pela concatenação de todos os conjunto de dados, em um
-        # DataFrame do Pandas, se nenhum erro de leitura ocorreu, ou
-        # None se algum erro ocorreu ao ler os conjuntos de dados e 
-        # concatená-los. O retorno da função, ou seja o conjunto de
-        # dados no caso de sucesso ou None em caso contrário, é
-        # armazenado na variável dataset.
-        dataset = read_training_data(dataset_list, system_config, 
-                                     dataset_columns, verbose=verbose)
+        # dataset_list, converte as colunas categóricas, se for definida
+        # as conversões, ordena o conjunto de dados lido por um conjunto
+        # de colunas, em ordem crescente, se definido, e finalmente
+        # retorna o conjunto de dados completo lido, obtido pela 
+        # concatenação de todos os conjunto de dados, e depois 
+        # processado, em um DataFrame do Pandas, se nenhum erro de 
+        # leitura ocorreu, ou None se algum erro ocorreu ao ler os 
+        # conjuntos de dados e concatená-los. O retorno da função, ou 
+        # seja o conjunto de dados no caso de sucesso ou None em caso
+        # contrário, é armazenado na variável dataset.
+        dataset = get_training_data(dataset_list, system_config, 
+                                     dataset_columns, categorical_parameters,
+                                     ordering_parameters, verbose=verbose)
 
         # Finaliza a medida de tempo, para calcular o tempo total de 
-        # execução da função função read_training_data.
+        # execução da função função get_training_data.
         final_time = time.perf_counter()
 
-        # Calcula o tempo decorrido durante a função read_training_data.
+        # Calcula o tempo decorrido durante a função get_training_data.
         elapsed_time = final_time - initial_time
 
         # Atualiza o tempo decorrido no total.

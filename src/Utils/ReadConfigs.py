@@ -336,6 +336,13 @@ class ReadApplicationsConfigs:
                                    "items": {"type": "string"}},
         "application_parameters": {"type": "array", 
                                    "items": {"type": "string"}},
+        "categorical_parameters":{
+          "type": "object",
+          "patternProperties": {
+            ".*": {"type": "array", 
+                   "items": {"type": "string"}},
+          },
+        },
         "name": {"type": "string"},
         "estimated_parameters": {
           "type": "object",
@@ -344,8 +351,7 @@ class ReadApplicationsConfigs:
             "suggestion": {"type": "string"},
             "time": {"type": "string"},
           }
-        },
-        
+        },        
         "training": {
             "type": "object",
             "required": ["group_parameters", "filter_parameters", 
@@ -355,11 +361,12 @@ class ReadApplicationsConfigs:
                                      "items": {"type": "string"}},
                 "filter_parameters": {"type": "array", 
                                       "items": {"type": "string"}},
+                "ordering_parameters": {"type": "array", 
+                                        "items": {"type": "string"}},
                 "dataset_files": {"type": "array", 
                                   "items": {"type": "string"}}
             }
-        },
-        
+        },       
         "user": {
             "type": "object",
             "required": ["executable_names", "script_template_name", 

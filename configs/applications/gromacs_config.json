@@ -60,38 +60,28 @@
     "conversions": {
       "nsteps": ["copy", "nsteps"],
       "Tamanho": ["filesize", "Arquivo"],
-      "dt": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "coulombtype-PME": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "coulombtype-Cut-off": [
-        "function",
-        "gromacs",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
+      "dt": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "coulombtype-PME": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "coulombtype-Cut-off": ["function", "gromacs", "get_info_tpr", "Arquivo"],
       "coulombtype-Reaction-Field": [
         "function",
         "gromacs",
-        "get_info_tpr_cat",
+        "get_info_tpr",
         "Arquivo"
       ],
-      "coulombtype-Ewald": [
-        "function",
-        "gromacs",
-        "get_info_tpr_cat",
-        "Arquivo"
-      ],
+      "coulombtype-Ewald": ["function", "gromacs", "get_info_tpr", "Arquivo"],
       "coulombtype-P3M-AD,rcoulomb": [
         "function",
         "gromacs",
-        "get_info_tpr_cat",
+        "get_info_tpr",
         "Arquivo"
       ],
-      "rvdw": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "fourierspacing": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "natoms": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box X": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box Y": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box Z": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"]
+      "rvdw": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "fourierspacing": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "natoms": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "box X": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "box Y": ["function", "gromacs", "get_info_tpr", "Arquivo"],
+      "box Z": ["function", "gromacs", "get_info_tpr", "Arquivo"]
     },
     "slurm": [
       {
