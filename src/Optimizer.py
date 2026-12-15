@@ -3893,12 +3893,12 @@ def optimize_application(configs_file_path, system_config, application_config,
     # Imprime as informações de processamento da aplicação se as
     # mensagens de depuração estiverem habilitadas.
     if DEBUG_CODE:
-      print("Parâmetros obrigatórios processados da aplicação: "
+      print("🐛 Parâmetros obrigatórios processados da aplicação: "
             f"{required_application_params}")
-      print("Parâmetros não necessários às predições dos modelos: "
+      print("🐛 Parâmetros não necessários às predições dos modelos: "
             f"{other_applications_params}")
-      print("Parâmetros da aplicação obrigatórios depois das conversões, com "
-            "os valores usados ao fazer as predições: "
+      print("🐛 Parâmetros da aplicação obrigatórios depois das conversões, "
+            "com os valores usados ao fazer as predições: "
             f"{user_application_params}")
 
     # Verifica se o usuário customizou as componentes das configurações
@@ -4008,6 +4008,25 @@ def optimize_application(configs_file_path, system_config, application_config,
     if DEBUG_CODE:
       predictor.show_object_info()
 
+    # Para facilitar o acesso, definimos a variável
+    # categorical_parameters as colunas categóricas que devem ser
+    # convertidas usando o OneHotEncoder da scikit-learn, ou None se
+    # nenhuma conversão foi definida. Para habilitar as conversões,
+    # a chave 'categorical_parameters' deve ser definida no 
+    # dicionário da aplicação, sendo que ela aponta para um
+    # dicionário em que cada chave é uma variável categórica 
+    # diferente, e a referência da chave é para uma lista com as 
+    # possíveis categorias. Uma lista vazia habilita a detecção 
+    # automática das categorias. Para cada possível categoria de
+    # uma das variáveis categóricas, será criada uma coluna composta
+    # pelo nome da variável categórica, um "-"", e o nome da 
+    # categoria. Isso é repetido para cada variável categórica
+    # definida por uma chave do dicionário. Todas as colunas das
+    # variáveis categóricas serão removidas do conjunto de dados.
+    categorical_parameters = application_config.get(
+      'categorical_parameters', None
+    )
+
     # Agora que o preditor foi lido e referência ao seu objeto armazenada
     # na variável predictor, vamos usar a função get_suggestion para
     # obter a melhor sugestão de configuração. Como vimos, os parâmeros
@@ -4017,13 +4036,17 @@ def optimize_application(configs_file_path, system_config, application_config,
     # os possíveis valores das componentes de uma configuração, se 
     # valores customizados foram definidos pelo usuário do script de
     # otimização, ou None se deverão ser consideradas todas as 
-    # configurações usadas ao treinar os modelos do preditor. O
-    # parâmetro verbose igual a DEBUG_CODE, habilita a verbosidade
-    # interna da classe SuggestionsPredictor se a depuração do código,
-    # definida pela variável de ambiente DEBUG_CODE, for "true", "1", 
-    # "yes", "on", "t" (a definição não é sensível ao caso).
+    # configurações usadas ao treinar os modelos do preditor. Também
+    # precisamos fazer as conversões das variáveis categóricas usando o
+    # OneHotEncoder, se for necessário, o que ocorrerá se a variável
+    # categorical_parameters não for None. O parâmetro verbose igual a
+    # DEBUG_CODE, habilita a verbosidade interna da classe
+    # SuggestionsPredictor se a depuração do código, definida pela 
+    # variável de ambiente DEBUG_CODE, for "true", "1", "yes", "on",
+    # "t" (a definição não é sensível ao caso).
     suggestion = predictor.get_suggestion(user_application_params, 
-                                          custom_suggestions, 
+                                          custom_suggestions,
+                                          categorical_parameters, 
                                           verbose=DEBUG_CODE)
 
     # Cria um dicionário reversed_suggestions_map com o mapeamento

@@ -4,7 +4,8 @@ from Utils.Suggestions import (
   FilterOutliers, 
   BestHyperparameters, 
   DiscoverBestModel, 
-  SuggestionsPredictor
+  SuggestionsPredictor,
+  convert_categorical_variables
 )
 from Utils.ReadConfigs import (
   ReadSystemConfig, 
@@ -28,7 +29,6 @@ import time
 import sklearn
 import numpy as np
 import hashlib
-from sklearn.preprocessing import OneHotEncoder
 
 def read_configs(verbose=False):
   """
@@ -527,20 +527,36 @@ def get_training_data(dataset_files, system_config, used_columns,
 
   Parâmetros:
     dataset_files (list): Lista com os nomes dos arquivos com os 
-                          conjuntos de dados a serem lidos e
-                          concatenados.
+      conjuntos de dados a serem lidos e concatenados.
     system_config (dict): Dicionário com as configurações gerais
-                          relacionadas aos scripts de otimização e de
-                          treinamento. No caso da função, iremos usar
-                          chave 'dataset_path' com o nome do diretório 
-                          em que estão armazenados todos os conjuntos de
-                          dados das aplicações usados nos treinamentos.
+      relacionadas aos scripts de otimização e de treinamento. No caso
+      da função, iremos usar chave 'dataset_path' com o nome do
+      diretório em que estão armazenados todos os conjuntos de dados das
+      aplicações usados nos treinamentos.
     used_columns (list): Lista com os nomes das colunas a serem lidas
-                         dos arquivos con os conjuntos de dados das
-                         aplicações. Os nomes das colunas vão depender
-                         da aplicação.
+      dos arquivos con os conjuntos de dados das aplicações. Os nomes
+      das colunas vão depender da aplicação.
+    categorical_parameters (dict | None): Se não for None, tem a
+      referência para um dicionário em que cada chave é uma variável
+      categórica, e o conteúdo da chave é a referência para uma lista
+      com todas as categorias da variável categórica definida pela 
+      chave. Se uma lista vazia for passada, então as categorias serão
+      descobertas automaticamente pelos valores diferentes da coluna com
+      a variável categórica no conjunto de dados final, obtido após a
+      concatenação de todos os arquivos. Para cada categoria, o nome da
+      sua coluna no conjunto de dados será a concatenação do nome da
+      variável categórica, um "-" e o nome da categoria.              
+    ordering_parameters (list | None): Se não for None, lista das
+      varáveis de entrada, ou colunas do conjunto de dados, usadas para
+      ordenar as linhas, em ordem crescente e da esquerda para a 
+      direita, de acordo com os valores das colunas referentes a essas
+      variáveis. Podem ser usadas quaisquer variáveis mas, como o 
+      objetivo é escolher a melhor configuração caso ocorra um empate ao
+      predizer o valor da variável alvo do modelo auxiliar, recomenda-se
+      usar as variáveis associadas a uma configuração, como o número de
+      nós, processos por nó e threads por processo.    
     verbose (bool): Indica se a verbosidade está habilitada, ou seja, se
-                    deverão ser impressas as mensagens de log.
+      deverão ser impressas as mensagens de log.
 
   Retorna:
     DataFrame | None: Se nenhum erro ocorreu, os conjuntos de dados da 
@@ -590,48 +606,9 @@ def get_training_data(dataset_files, system_config, used_columns,
       # categórica, vamos converter cada uma delas, usando o 
       # OneHotEncoder do scikit-learn. Cada chave do dicionário 
       # representa uma variável categórica.
-      for categorical_variable in categorical_parameters.keys():
-        # A chave categorical_variable é uma referência para uma lista
-        # que, se não for vazia, tem todas as possíveis categorias da
-        # variável categórica e, em caso contrário, ou seja, a lista é
-        # vazia, as categorias deverão ser detectadas.
-        if categorical_parameters[categorical_variable]:
-          # Se a lista não é vazia, então ela tem as categorias.
-          categories = categorical_parameters[categorical_variable]
-        else:
-          # Se a lista for vazia, precisamos determinar as categorias.
-          # Para isso, vamos descobrir todos os valores (categorias) 
-          # diferentes na coluna categorical_variable.
-          categories = dataset[categorical_variable].nunique().to_list()
-
-        # Agora que sabemos todas as categorias, vamos definir os nomes
-        # das novas colunas do conjunto de dados em uma lista com a 
-        # mesma indexação das lista com as categorias. Cada coluna terá 
-        # o nome composto pelo nome da coluna categórica e a categoria
-        # representada pela coluna separadas por um "-".
-        categories_names = [
-          f"{categorical_variable}-{category}" for category in categories
-        ]
-
-        # Usa o OneHotEncoder do scikit-learn para definir as 
-        # codificações das categorias na matriz do Numpy retornada pela
-        # função e armazenada em coded_categorical_variable, sendo que 
-        # cada coluna da matriz é uma categoria codificada e cada linha
-        # um teste di conjunto de dados.
-        coded_categorical_variable = OneHotEncoder(
-          dataset[categorical_variable],
-          categories=categories
-        )
-
-        # Agora basta criar as novas colunas no conjunto de dados, 
-        # cujos nomes foram definidos, como explicado anteriormente,
-        # na lista categories_names.
-        dataset[categories_names] = coded_categorical_variable
-
-        # Como a coluna categórica categorical_variable não é mais 
-        # necessária, removemos ela do conjunto de dados.
-        dataset = dataset.drop(categorical_variable, axis='columns')
-
+      dataset = convert_categorical_variables(dataset, categorical_parameters, 
+                                              'dataset', '➖➡️', verbose)
+    
     # Depois de ler os conjuntos de dados, concatená-los e, se 
     # necessário, converter as variáveis categorias, vamos ordenar as 
     # linhas do conjunto de dados pela lista ordering_parameters, se 

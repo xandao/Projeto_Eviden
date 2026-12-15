@@ -1,16 +1,13 @@
 import pandas as pd
 import scipy.stats as st
 from scipy.stats import gmean
-import numpy as np
-import numpy.typing as npt
 import sklearn.model_selection as skms
-import sklearn.ensemble as sken
-import sklearn.tree as sktree
 import sklearn.preprocessing as skpp
 import pickle
 import itertools
 from sklearn.base import BaseEstimator
 from functools import partial
+from Utils.Common import DEBUG_CODE
 
 def min_edp_config_diff(y_true, y_pred):
 	"""
@@ -254,6 +251,80 @@ Parâmetros:
 	# min_edp_config_accuracy para calcular a acurácia da sugestão de 
 	# configuração definida pelo menor valor em y_pred.
 	return min_edp_config_accuracy(X_test, y_test, y_pred)
+
+def convert_categorical_variables(dataset, name, categorical_parameters, 
+	                                print_prefix='', verbose=False):
+
+	# Copia o conjunto de dados para um novo, para podermos alterá-lo
+	# sem erros.
+	new_dataset = dataset.copy()
+
+	# Se a verbosidade estiver habilitada, imprime a lista de variáveis
+	# categóricas:
+	if verbose:
+		print(f"{print_prefix} Lista das variáveis categóricas do conjunto de "
+		      f"dados {name}: {','.join(list(categorical_parameters.keys()))}")			
+
+	for categorical_variable in categorical_parameters.keys():
+		# A chave categorical_variable é uma referência para uma lista
+		# que, se não for vazia, tem todas as possíveis categorias da
+		# variável categórica e, em caso contrário, ou seja, a lista é
+		# vazia, as categorias deverão ser detectadas.
+		if categorical_parameters[categorical_variable]:
+			# Se a lista não é vazia, então ela tem as categorias.
+			categories = categorical_parameters[categorical_variable]
+		else:
+			# Se a lista for vazia, precisamos determinar as categorias.
+			# Para isso, vamos descobrir todos os valores (categorias) 
+			# diferentes na coluna categorical_variable.
+			categories = new_dataset[categorical_variable].nunique().to_list()
+
+		# Agora que sabemos todas as categorias, vamos definir os nomes
+		# das novas colunas do conjunto de dados em uma lista com a 
+		# mesma indexação das lista com as categorias. Cada coluna terá 
+		# o nome composto pelo nome da coluna categórica e a categoria
+		# representada pela coluna separadas por um "-".
+		categories_names = [
+			f"{categorical_variable}-{category}" for category in categories
+		]
+
+		# Se a verbosidade estiver habilitada, imprime, para a variável
+		# categórica, os seus possíveis valores e os nomes das categorias e
+		# os nomes das colunas no conjunto de dados.
+		if verbose:
+			print(f"➖{print_prefix} Variável categórica {categorical_variable}:")
+			print(f"➖➖{print_prefix} Categorias: {','.join(categories)}")
+			print("➖➖{print_prefix} Nomes das colunas categóricas: "
+			      f"{','.join(categories_names)}")
+		# Usa o OneHotEncoder do scikit-learn para definir as 
+		# codificações das categorias na matriz do Numpy retornada pela
+		# função e armazenada em coded_categorical_variable, sendo que 
+		# cada coluna da matriz é uma categoria codificada e cada linha
+		# um teste di conjunto de dados.
+		coded_categorical_variable = skpp.OneHotEncoder(
+			new_dataset[categorical_variable],
+			categories=categories
+		)
+
+		# Se a depuração estiver habilitada, imprime a matriz com a
+		# codificação da variável categórica.
+		if DEBUG_CODE:
+			print("➖➖🐛 Matriz de codificação da variável categórica:\n")
+			print(coded_categorical_variable)
+			print()
+
+		# Agora basta criar as novas colunas no conjunto de dados, 
+		# cujos nomes foram definidos, como explicado anteriormente,
+		# na lista categories_names.
+		new_dataset[categories_names] = coded_categorical_variable
+
+		# Como a coluna categórica categorical_variable não é mais 
+		# necessária, removemos ela do conjunto de dados.
+		new_dataset = new_dataset.drop(categorical_variable, axis='columns')
+
+	# Retorna o novo conjunto de dados, com todas as colunas categóricas
+	# convertidas.
+	return new_dataset
 
 class FilterOutliers:
 	"""
@@ -2528,7 +2599,8 @@ class SuggestionsPredictor:
 			return X, None
 		    	
 	def _predict_suggestions_data(self, user_application_params, 
-															  custom_suggestions_params=None, verbose=False):
+															  custom_suggestions_params=None, 
+																categorical_parameters=None, verbose=False):
 		"""
 		Função auxiliar para construir um DataFrame X com todas as possíveis
 		configurações para executar uma aplicação. Se o parâmetro opcional 
@@ -2592,6 +2664,29 @@ class SuggestionsPredictor:
 																				usadas ao treinar o modelo
 																				auxiliar para escolher a melhor
 																				sugestão de configuração.
+    	categorical_parameters (dict | None): Se não for None, tem a
+      																		  referência para um
+																						dicionário em que cada chave
+																						é uma variável categórica,
+																						e o conteúdo da chave é a
+																					  referência para uma lista
+																						com todas as categorias da
+																					  variável categórica definida
+																					  pela chave. Se uma lista
+																						vazia for passada, então as
+																					  categorias serão descobertas
+																					  automaticamente pelos
+																						valores diferentes da coluna
+																						com a variável categórica no
+																					  conjunto de dados final,
+																					  obtido após a concatenação
+																						de todos os arquivos. Para
+																						cada categoria, o nome da
+																						sua coluna no conjunto de
+																						dados será a concatenação do
+																						nome da variável categórica,
+																						um "-" e o nome da
+																						categoria.              
 			verbose (bool): Habilita/desabilita as informações de verbosidade.                   
 
 		Retorna:
@@ -2732,6 +2827,14 @@ class SuggestionsPredictor:
 		# auxiliar.
 		X = X[self.X.columns]	
    	
+		if categorical_parameters is not None:
+      # Como foi definido o dicionário com pelo menos uma variável 
+      # categórica, vamos converter cada uma delas, usando o 
+      # OneHotEncoder do scikit-learn. Cada chave do dicionário 
+      # representa uma variável categórica.
+			X = convert_categorical_variables(X, categorical_parameters, 
+																	      'X', '🐛', verbose)
+
 		# Se a verbosidade estiver habilitada, imprime o DataFrame X criado
 		# com todas as possíveis configurações para a aplicação do usuário,
 		# que serão usadas para fazer a predição da variável alvo do modelo
@@ -2778,7 +2881,8 @@ class SuggestionsPredictor:
 		return (y_pred, X, X_excluded)
 	
 	def get_suggestion(self, user_application_params, 
-										 custom_suggestions_params=None, verbose=False):
+										 custom_suggestions_params=None, 
+										 categorical_parameters=None, verbose=False):
 		"""
 		Função para retornar a melhor sugestão de configuração para os
 		parâmetros da aplicação definidos pelo usuário do script de
@@ -2831,6 +2935,29 @@ class SuggestionsPredictor:
 																				usadas ao treinar o modelo
 																				auxiliar para escolher a melhor
 																				sugestão de configuração.
+    	categorical_parameters (dict | None): Se não for None, tem a
+      																		  referência para um
+																						dicionário em que cada chave
+																						é uma variável categórica,
+																						e o conteúdo da chave é a
+																					  referência para uma lista
+																						com todas as categorias da
+																					  variável categórica definida
+																					  pela chave. Se uma lista
+																						vazia for passada, então as
+																					  categorias serão descobertas
+																					  automaticamente pelos
+																						valores diferentes da coluna
+																						com a variável categórica no
+																					  conjunto de dados final,
+																					  obtido após a concatenação
+																						de todos os arquivos. Para
+																						cada categoria, o nome da
+																						sua coluna no conjunto de
+																						dados será a concatenação do
+																						nome da variável categórica,
+																						um "-" e o nome da
+																						categoria.              
 			verbose (bool): Habilita/desabilita as informações de verbosidade.                   
 
 		Retorna:
@@ -2875,6 +3002,7 @@ class SuggestionsPredictor:
 		y_pred, X, X_excluded = self._predict_suggestions_data(
 			user_application_params,
 			custom_suggestions_params,
+			categorical_parameters,
 			verbose
 		)
         
@@ -3032,7 +3160,8 @@ class SuggestionsPredictor:
 		return info_suggestion	                     	
 
 	def get_suggestions(self, user_applications_params_df, 
-											custom_suggestions_params=None, verbose=False):
+											custom_suggestions_params=None, 
+											categorical_parameters=None, verbose=False):
 		"""
 		Função para retornar para os vários valores definidos pelo usuário 
 		para os parâmetros da aplicação definidos no DataFrame
@@ -3079,6 +3208,29 @@ class SuggestionsPredictor:
 																				usadas ao treinar o modelo
 																				auxiliar para escolher a melhor
 																				sugestão de configuração.
+    	categorical_parameters (dict | None): Se não for None, tem a
+      																		  referência para um
+																						dicionário em que cada chave
+																						é uma variável categórica,
+																						e o conteúdo da chave é a
+																					  referência para uma lista
+																						com todas as categorias da
+																					  variável categórica definida
+																					  pela chave. Se uma lista
+																						vazia for passada, então as
+																					  categorias serão descobertas
+																					  automaticamente pelos
+																						valores diferentes da coluna
+																						com a variável categórica no
+																					  conjunto de dados final,
+																					  obtido após a concatenação
+																						de todos os arquivos. Para
+																						cada categoria, o nome da
+																						sua coluna no conjunto de
+																						dados será a concatenação do
+																						nome da variável categórica,
+																						um "-" e o nome da
+																						categoria.              
 			verbose (bool): Habilita/desabilita as informações de verbosidade.                   
 
 		Retorna:
@@ -3147,6 +3299,7 @@ class SuggestionsPredictor:
 			# os parâmetros da aplicação definidos em user_params
 			info_suggestion = self.get_suggestion(user_params, 
 																				 		custom_suggestions_params,
+																				    categorical_parameters,
 																						verbose)
 
       # Adiciona as informações sobre a melhor sugestão de configuração
