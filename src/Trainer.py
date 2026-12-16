@@ -593,7 +593,27 @@ def get_training_data(dataset_files, system_config, used_columns,
       # somente as colunas relevantes passadas em used_columns, e
       # armazena o resultado em um DataFrame temporário.
       file_dataset = pd.read_csv(full_file_path, usecols=used_columns)
-      
+
+      # Se a depuração estiver habilitada, imprime o caminho do arquivo 
+      # com um dos conjuntos de dados que estão sendo concatenados, o
+      # conjunto de dados, e as estatísticas para esse conjunto de 
+      # dados. 
+      if DEBUG_CODE:
+        print("➖🐛 Concatenando o conjunto de dados do arquivo do caminho "
+              f"{full_file_path}")
+        # Imprime o conjunto de dados armazenado no arquivo com o 
+        # caminho full_file_path
+        print("➖➖🐛 Conjunto de dados desse arquivo:")
+        print("\n", file_dataset.to_markdown(tablefmt="grid", floatfmt=".2f"), 
+              "\n", sep="")
+        # Imprime os dados estatísticos referentes a esse conjunto de
+        # dados.
+        print("➖➖➖🐛 Dados estatísticos referentes ao conjunto de dados "
+              "desse arquivo:")
+        print("\n", file_dataset.describe().to_markdown(tablefmt="grid", 
+                                                        floatfmt=".2f"), "\n", 
+              sep="")
+
       # Concatena o DataFrame temporário com o DataFrame principal, que
       # irá armazenar todos os conjuntos de dados das aplicações, lidos
       # e concatenados em um único conjunto de dados.
@@ -615,6 +635,12 @@ def get_training_data(dataset_files, system_config, used_columns,
     # a lista foi definida, ou seja, não é None, em ordem crescente,
     # seguindo a ordem das colunas da lista da esquerda para a direita.
     if ordering_parameters:
+      # Imprime uma mensagem informando que a base será ordenada, se
+      # a verbosidade estiver habilitada.
+      if verbose:
+        print("➖➡️ Ordenando o conjunto de dados pelas colunas "
+              f"{', '.join(ordering_parameters)}, em ordem ascendente, da "
+              "esquerda para a direita.")
       # Como a lista ordering_parameters foi definida e não é vazia,
       # vamos ordenar o conjunto de dados de acordo com as colunas da
       # lista

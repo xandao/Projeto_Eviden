@@ -293,7 +293,7 @@ def convert_categorical_variables(dataset, name, categorical_parameters,
 		# os nomes das colunas no conjunto de dados.
 		if verbose:
 			print(f"➖{print_prefix} Variável categórica {categorical_variable}:")
-			print(f"➖➖{print_prefix} Categorias: {','.join(categories)}")
+			print(f"➖➖{print_prefix} Categorias: {', '.join(categories)}")
 			print("➖➖{print_prefix} Nomes das colunas categóricas: "
 			      f"{','.join(categories_names)}")
 		# Usa o OneHotEncoder do scikit-learn para definir as 
