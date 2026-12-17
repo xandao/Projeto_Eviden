@@ -7,11 +7,6 @@
   ],
   "application_parameters": [
     "dt",
-    "coulombtype-PME",
-    "coulombtype-Cut-off",
-    "coulombtype-Reaction-Field",
-    "coulombtype-Ewald",
-    "coulombtype-P3M-AD",
     "rcoulomb",
     "rvdw",
     "fourierspacing",
@@ -61,21 +56,7 @@
       "nsteps": ["copy", "nsteps"],
       "Tamanho": ["filesize", "Arquivo"],
       "dt": ["function", "gromacs", "get_info_tpr", "Arquivo"],
-      "coulombtype-PME": ["function", "gromacs", "get_info_tpr", "Arquivo"],
-      "coulombtype-Cut-off": ["function", "gromacs", "get_info_tpr", "Arquivo"],
-      "coulombtype-Reaction-Field": [
-        "function",
-        "gromacs",
-        "get_info_tpr",
-        "Arquivo"
-      ],
-      "coulombtype-Ewald": ["function", "gromacs", "get_info_tpr", "Arquivo"],
-      "coulombtype-P3M-AD,rcoulomb": [
-        "function",
-        "gromacs",
-        "get_info_tpr",
-        "Arquivo"
-      ],
+      "rcoulomb": ["function", "gromacs", "get_info_tpr", "Arquivo"],
       "rvdw": ["function", "gromacs", "get_info_tpr", "Arquivo"],
       "fourierspacing": ["function", "gromacs", "get_info_tpr", "Arquivo"],
       "natoms": ["function", "gromacs", "get_info_tpr", "Arquivo"],

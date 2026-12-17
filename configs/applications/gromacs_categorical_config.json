@@ -7,12 +7,12 @@
   ],
   "application_parameters": [
     "dt",
+    "rcoulomb",
     "coulombtype-PME",
     "coulombtype-Cut-off",
     "coulombtype-Reaction-Field",
     "coulombtype-Ewald",
     "coulombtype-P3M-AD",
-    "rcoulomb",
     "rvdw",
     "fourierspacing",
     "natoms",
@@ -23,7 +23,7 @@
   "categorical_parameters": {
     "coulombtype": ["PME", "Cut-off", "Reaction-Field", "Ewald", "P3M-AD"]
   },
-  "name": "gromacs_categorical",
+  "name": "gromacs-categorical",
   "estimated_parameters": {
     "suggestion": "EDP",
     "time": "ElapsedRaw"
@@ -39,7 +39,7 @@
     "dataset_files": []
   },
   "user": {
-    "executable_names": ["gmx-mpi-cat", "gmx-cat"],
+    "executable_names": ["gmx-cat"],
     "required_initial_params": ["mdrun"],
     "script_template_name": "gromacs_template.sh",
     "suggestions_map": {
@@ -63,19 +63,22 @@
     "conversions": {
       "nsteps": ["copy", "nsteps"],
       "Tamanho": ["filesize", "Arquivo"],
-      "dt": ["function", "gromacs", "get_info_tpr", "Arquivo"],
-      "coulombtype": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "rvdw": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
+      "dt": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"],
+      "rcoulomb": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"],
+      "coulombtype": ["function", "gromacs", "get_info_tpr_categorical", 
+                      "Arquivo"],
+      "rvdw": ["function", "gromacs", "get_info_tpr_categorical", 
+               "Arquivo"],
       "fourierspacing": [
         "function",
-        "gromacs_local",
-        "get_info_tpr_cat",
+        "gromacs",
+        "get_info_tpr_categorical",
         "Arquivo"
       ],
-      "natoms": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box X": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box Y": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"],
-      "box Z": ["function", "gromacs", "get_info_tpr_cat", "Arquivo"]
+      "natoms": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"],
+      "box X": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"],
+      "box Y": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"],
+      "box Z": ["function", "gromacs", "get_info_tpr_categorical", "Arquivo"]
     },
     "slurm": [
       {
@@ -123,6 +126,6 @@
         "gpus": 4
       }
     ],
-    "log_file": "submissions_gromacs.csv"
+    "log_file": "submissions_gromacs_cat.csv"
   }
 }
