@@ -646,6 +646,18 @@ def get_training_data(dataset_files, system_config, used_columns,
       # lista
       dataset = dataset.sort_values(by=ordering_parameters)
 
+    # Verifica se existem células inválidas (NaN) no DataFrame com o 
+    # conjunto de dados final dataset,
+    nan_dataset_info = dataset.isna()
+    if nan_dataset_info.any().any():
+      print("➖⚠️ Existem valores NaN no conjunto de dados final! Linhas com "
+            "NaN:")
+      print("\n", dataset.loc[
+                              nan_dataset_info.any(axis=1), 
+                              nan_dataset_info.any(axis=0)
+                             ].to_markdown(tablefmt="grid",floatfmt=".2f"),
+            "\n", sep="")      
+
     # Como os índices dos DataFrames lidos podem ser diferentes, como
     # o concatenarmos os DataFrames, e como podemos ter ordenado as 
     # linhas, os índices podem ficar desordenados e podem haver índices 

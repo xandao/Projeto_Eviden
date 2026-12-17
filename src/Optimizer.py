@@ -1995,8 +1995,6 @@ def convert_user_params(required_application_params, conversions,
         # erros, retorna None ao invés do dicionário
         # converted_user_params com as variáveis de aplicação e seus
         # valores convertidos.
-        print(f"Entrei aqui variable = {variable}!")
-        print(f"Entrei aqui converted_value = {converted_value}!")
         return None
       
       # Como a conversão para a variável de aplicação variable foi feita

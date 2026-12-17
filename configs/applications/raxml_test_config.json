@@ -2,7 +2,7 @@
   "suggestions_parameters": ["NNodes", "Processo p/ no", "Thread p/ proc."],
   "application_parameters": [
     "Bootstrap",
-    "Número de genomas",
+    "Numero de sequencias",
     "Tamanho do alinhamento"
   ],
   "name": "raxml-teste",
@@ -37,11 +37,11 @@
     },
     "conversions": {
       "Bootstrap": ["copy", "Bootstrap"],
-      "Número de genomas": ["function", "raxml", "get_mafft_info", "Arquivo"],
+      "Numero de sequencias": ["function", "raxml", "get_file_info", "Arquivo"],
       "Tamanho do alinhamento": [
         "function",
         "raxml",
-        "get_mafft_info",
+        "get_file_info",
         "Arquivo"
       ]
     },
